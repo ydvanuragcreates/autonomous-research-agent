@@ -1,0 +1,14 @@
+# Named entities, one categorical and one numeric attribute (exact-year matching).
+id: python-web-frameworks
+objective: >-
+  Compare the Python web frameworks Django, Flask and FastAPI: their license and the year of
+  their first public release.
+expected_entities: [Django, Flask, FastAPI]
+options: {max_rounds: 2, max_tool_calls: 30}
+facts:
+  - {subject: Django, attribute: [licen], accepted: [bsd]}
+  - {subject: Flask, attribute: [licen], accepted: [bsd]}
+  - {subject: FastAPI, attribute: [licen], accepted: [mit]}
+  - {subject: Django, attribute: [year, release], accepted: ["2005"]}
+  - {subject: Flask, attribute: [year, release], accepted: ["2010"]}
+  - {subject: FastAPI, attribute: [year, release], accepted: ["2018"]}

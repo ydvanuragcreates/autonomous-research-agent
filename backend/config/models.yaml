@@ -1,0 +1,63 @@
+# Model profiles. Orchestration code refers to roles/profile names, never to vendor model ids.
+# Select the active default with LLM_PROFILE (env) or default_profile below.
+
+default_profile: local
+
+profiles:
+  local:
+    provider: ollama
+    model: qwen2.5:3b
+    capabilities: {tools: true, json_schema: true, context_window: 32768}
+    params:
+      temperature: 0.1
+      max_tokens: 1024
+      timeout_s: 180
+      options: {num_ctx: 16384}   # Ollama's default context is small and truncates silently
+
+  local-llama:
+    provider: ollama
+    model: llama3.1:latest
+    capabilities: {tools: true, json_schema: true, context_window: 131072}
+    params:
+      temperature: 0.1
+      max_tokens: 1024
+      timeout_s: 240
+      options: {num_ctx: 16384}
+
+  hosted:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    capabilities: {tools: true, json_schema: true, context_window: 200000}
+    params:
+      max_tokens: 4096
+      timeout_s: 120
+      options: {}   # e.g. {effort: medium}
+
+  # OpenAI (Chat Completions). Same price tier as "hosted", for a like-for-like comparison.
+  # Cheaper: gpt-6-luna. Any OpenAI-compatible endpoint works via OPENAI_BASE_URL.
+  hosted-openai:
+    provider: openai
+    model: gpt-6.2-sol
+    capabilities: {tools: true, json_schema: true, context_window: 272000}
+    params:
+      max_tokens: 4096
+      timeout_s: 120
+      options: {}   # e.g. {reasoning_effort: low}
+
+# Role -> profile routing. Empty means every role uses the default profile (Phase 1).
+# Example for later phases:
+#   roles: {classify: local, extract: local, plan: hosted, write: hosted}
+roles: {}
+
+# USD per 1M tokens, keyed "provider/model" or "provider/*".
+# A model with no entry reports cost as "unknown" rather than a wrong number. Check prices against the
+# provider's current price list when you change models.
+pricing:
+  ollama/*: {input: 0, output: 0}
+  # Anthropic list prices as of 2026-11 (cached_input = cache reads).
+  anthropic/claude-sonnet-5-5: {input: 2.00, output: 10.00, cached_input: 0.10}
+  # OpenAI list prices (standard tier, prompts up to 272K tokens) as of 2026-12.
+  openai/gpt-6.2-sol: {input: 2.00, output: 10.00, cached_input: 0.10}
+  openai/gpt-6.2-astra: {input: 8.00, output: 40.00, cached_input: 0.40}
+  openai/gpt-6.1-terra: {input: 1.00, output: 5.00, cached_input: 0.05}
+  openai/gpt-6-luna: {input: 0.10, output: 0.50, cached_input: 0.01}

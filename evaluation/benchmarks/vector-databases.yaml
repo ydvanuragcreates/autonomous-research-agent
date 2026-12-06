@@ -1,0 +1,15 @@
+# Named entities (no discovery), two stable attributes. Run 2 of the Phase 3 live test got exactly
+# these facts wrong (Weaviate's language and licence), so this is a direct regression check.
+id: vector-databases
+objective: >-
+  Compare the open-source vector databases Qdrant, Weaviate and Milvus: their software license
+  and their primary implementation language.
+expected_entities: [Qdrant, Weaviate, Milvus]
+options: {max_rounds: 2, max_tool_calls: 30}
+facts:
+  - {subject: Qdrant, attribute: [licen], accepted: [apache]}
+  - {subject: Qdrant, attribute: [language], accepted: [rust]}
+  - {subject: Weaviate, attribute: [licen], accepted: [bsd]}
+  - {subject: Weaviate, attribute: [language], accepted: [go, golang]}
+  - {subject: Milvus, attribute: [licen], accepted: [apache]}
+  - {subject: Milvus, attribute: [language], accepted: [go, golang, c++]}

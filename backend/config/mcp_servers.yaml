@@ -1,0 +1,55 @@
+# MCP servers the agent connects to. Tools are discovered via tools/list; nothing here is hard-coded
+# in the orchestration layer. Values may reference ${ENV_VAR} or ${ENV_VAR:-default}.
+#
+# Security model (see docs/mcp-integration.md):
+# - tools.allow is a default-deny allowlist; tools not listed are registered but disabled.
+# - permission overrides are explicit human decisions; server annotations can only make a tool
+#   *more* restricted. Unconfigured tools default to "write" (needs approval).
+# - trusted_output: false means results are third-party content and taint the run.
+
+servers:
+  research:
+    transport: streamable_http
+    url: ${RESEARCH_MCP_URL:-http://127.0.0.1:8001/mcp}
+    enabled: true
+    trusted_output: false
+    timeout_s: 45
+    tools:
+      allow: [web_search, fetch_page]
+      overrides:
+        web_search: {permission: read, tags: [search, web]}
+        fetch_page: {permission: read, tags: [fetch, web], timeout_s: 30}
+
+  # Official reference filesystem server (Node.js, launched over stdio), rooted to one directory.
+  # Write tools stay permission "write": they need human approval, available from Phase 6.
+  filesystem:
+    transport: stdio
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem@2.4.2", "${AGENT_WORKSPACE_DIR}"]
+    enabled: false
+    trusted_output: false
+    timeout_s: 30
+    tools:
+      allow: [read_text_file, list_directory, search_files, get_file_info, write_file, create_directory]
+      overrides:
+        read_text_file: {permission: read, tags: [filesystem]}
+        list_directory: {permission: read, tags: [filesystem]}
+        search_files: {permission: read, tags: [filesystem]}
+        get_file_info: {permission: read, tags: [filesystem]}
+        write_file: {permission: write, tags: [filesystem]}
+        create_directory: {permission: write, tags: [filesystem]}
+
+  # GitHub's remote MCP server over Streamable HTTP. Use a fine-grained, read-only token.
+  github:
+    transport: streamable_http
+    url: https://api.githubcopilot.com/mcp/
+    headers: {Authorization: "Bearer ${GITHUB_MCP_TOKEN}"}
+    enabled: false
+    trusted_output: false
+    timeout_s: 30
+    tools:
+      allow: [search_repositories, get_file_contents, list_releases]
+      overrides:
+        search_repositories: {permission: read, tags: [code, github]}
+        get_file_contents: {permission: read, tags: [code, github]}
+        list_releases: {permission: read, tags: [code, github]}

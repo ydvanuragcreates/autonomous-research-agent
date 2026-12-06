@@ -1,0 +1,422 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Utilities read them (bg-surface, text-ink-2, border-line …), so one class on <html> switches the
+   whole theme. Dark: deep navy and charcoal; accents indigo-violet and electric blue, used sparingly. */
+:root {
+  --canvas: #f5f6fa;
+  --surface: #ffffff;
+  --surface-2: #f0f2f8;
+  --surface-3: #e7eaf3;
+  --line: #e2e6ef;
+  --line-strong: #cbd2e0;
+  --ink: #0e1324;
+  --ink-2: #464f6b;
+  --ink-3: #7f88a3;
+  --accent: #5848dc;
+  --accent-soft: #ecebfd;
+  --accent-ink: #4434c4;
+  --signal: #2563eb;
+  --grid: rgba(30, 41, 79, 0.045);
+  --ok: #0f9d6b;
+  --ok-soft: #e4f6ee;
+  --warn: #b26a00;
+  --warn-soft: #fdf1dc;
+  --bad: #d23b55;
+  --bad-soft: #fce8ec;
+  --run: #2563eb;
+  --run-soft: #e3ecfd;
+  --idle: #8b93aa;
+  --idle-soft: #eef0f5;
+  --shadow: 0 1px 2px rgba(15, 20, 40, 0.04), 0 4px 16px -8px rgba(15, 20, 40, 0.08);
+}
+
+.dark {
+  --canvas: #080b14;
+  --surface: #0d1220;
+  --surface-2: #121829;
+  --surface-3: #1a2136;
+  --line: #1c2338;
+  --line-strong: #2a3350;
+  --ink: #e7eaf3;
+  --ink-2: #a2abc3;
+  --ink-3: #6a7391;
+  --accent: #8b7cf8;
+  --accent-soft: rgba(139, 124, 248, 0.12);
+  --accent-ink: #b4aafb;
+  --signal: #4f8dff;
+  --grid: rgba(120, 140, 220, 0.045);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.1);
+  --warn: #f5b544;
+  --warn-soft: rgba(245, 181, 68, 0.1);
+  --bad: #fb7185;
+  --bad-soft: rgba(251, 113, 133, 0.1);
+  --run: #5b9bff;
+  --run-soft: rgba(91, 155, 255, 0.12);
+  --idle: #6a7391;
+  --idle-soft: rgba(106, 115, 145, 0.14);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-signal: var(--signal);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-run: var(--run);
+  --color-run-soft: var(--run-soft);
+  --color-idle: var(--idle);
+  --color-idle-soft: var(--idle-soft);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* A faint measurement grid behind content areas: the "lab" texture, kept almost invisible. */
+.grid-texture {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+
+/* Scrollbars that recede. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@layer components {
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.7rem 1rem;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 7px;
+    padding: 0.42rem 0.8rem;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .btn:focus-visible,
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, white 8%), var(--accent));
+    color: #fff;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.15) inset, 0 4px 14px -6px var(--accent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-ink);
+  }
+  .dark .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 85%, white 15%);
+  }
+  .btn-secondary {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+  .btn-ghost {
+    color: var(--ink-2);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .btn-danger {
+    border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+    color: var(--bad);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--bad-soft);
+  }
+  .btn-ok {
+    background: var(--ok);
+    color: #04140d;
+  }
+  .btn-ok:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .input {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 7px;
+    padding: 0.5rem 0.7rem;
+    font-size: 13.5px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input::placeholder {
+    color: var(--ink-3);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .field-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .tab {
+    position: relative;
+    padding: 0.65rem 0.15rem;
+    font-size: 13px;
+    color: var(--ink-3);
+    transition: color 0.15s ease;
+  }
+  .tab:hover {
+    color: var(--ink);
+  }
+  .tab[aria-selected="true"] {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--signal));
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-feature-settings: "zero";
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Motion: short, purposeful, and off for people who ask for less. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ping-soft {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@keyframes sweep {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.animate-rise {
+  animation: rise 0.28s ease-out both;
+}
+.animate-ping-soft {
+  animation: ping-soft 1.6s ease-out infinite;
+}
+.running-bar {
+  background: linear-gradient(90deg, transparent, var(--run), transparent);
+  background-size: 200% 100%;
+  animation: sweep 1.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-ping-soft,
+  .running-bar {
+    animation: none;
+  }
+}
+
+/* The report: long-form reading typography. */
+.report {
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+.report h1 {
+  margin: 0 0 1rem;
+  color: var(--ink);
+  font-size: 1.65rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.report h2 {
+  margin: 2.2rem 0 0.7rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 1rem;
+}
+.report h3 {
+  margin: 1.5rem 0 0.4rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  scroll-margin-top: 1rem;
+}
+.report p {
+  margin: 0.7rem 0;
+}
+.report strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.report ul {
+  margin: 0.6rem 0;
+  padding-left: 1.3rem;
+  list-style: disc;
+}
+.report ol {
+  margin: 0.6rem 0;
+  padding-left: 1.3rem;
+  list-style: decimal;
+}
+.report li {
+  margin: 0.25rem 0;
+}
+.report li::marker {
+  color: var(--ink-3);
+}
+.report a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.report table {
+  margin: 1rem 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.report th {
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 600;
+}
+.report td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.6rem;
+  vertical-align: top;
+}
+.report code {
+  border-radius: 4px;
+  background: var(--surface-2);
+  padding: 0.05rem 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+.report pre {
+  margin: 1rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 0.8rem;
+}
+.report pre code {
+  background: none;
+  padding: 0;
+}
+.report blockquote {
+  margin: 1rem 0;
+  border-left: 2px solid var(--accent);
+  padding-left: 0.9rem;
+  color: var(--ink-2);
+}
+.report hr {
+  margin: 2rem 0;
+  border-color: var(--line);
+}

@@ -1,0 +1,126 @@
+﻿# The full stack. Published ports are bound to 127.0.0.1 only.
+#
+#   docker compose up --build          # everything; open http://127.0.0.1:8080
+#   docker compose up -d postgres redis  # only the infrastructure (local development, integration tests)
+#   docker compose down                # stop (data is kept in the named volumes)
+#   docker compose down -v             # stop and delete the data
+#
+# The model runs outside Docker: Ollama on the host (DOCKER_OLLAMA_BASE_URL), or a hosted provider
+# (ANTHROPIC_API_KEY or OPENAI_API_KEY). Secrets come from the environment or a .env file next to this one; none are
+# baked into images.
+#
+#   browser ─▶ frontend (nginx :8080) ─▶ api ──┬─▶ postgres (runs, checkpoints, approvals, audit)
+#                                              └─▶ redis (events, wake-ups, tool cache)
+#              worker ─▶ postgres, redis, research-server (MCP), model provider
+
+x-backend: &backend
+  build: ./backend
+  image: research-agent-backend:local
+  environment: &backend-env
+    APP_ENV: ${APP_ENV:-development}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    API_TOKEN: ${API_TOKEN:-}
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-agent}:${POSTGRES_PASSWORD:-agent-dev-only}@postgres:5432/${POSTGRES_DB:-agent}
+    REDIS_URL: redis://redis:6379/0
+    # Not OLLAMA_BASE_URL: in .env that is localhost, which inside a container is the container itself.
+    OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+    LLM_PROFILE: ${LLM_PROFILE:-}
+    RESEARCH_MCP_URL: http://research-server:8001/mcp
+    MAX_CONCURRENT_RUNS: ${MAX_CONCURRENT_RUNS:-2}
+    LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+    LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"  # reach Ollama on the host (Linux; built in elsewhere)
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent-dev-only}
+      POSTGRES_DB: ${POSTGRES_DB:-agent}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agent} -d ${POSTGRES_DB:-agent}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-56379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  research-server:
+    build: ./mcp-servers/research-server
+    image: research-agent-research-server:local
+    environment:
+      RESEARCH_ALLOWED_HOSTS: "research-server:*,localhost:*,127.0.0.1:*"
+    healthcheck:
+      # Any HTTP answer means it is serving (GET on the MCP endpoint is refused without a session).
+      test: ["CMD", "python", "-c", "import urllib.request as u, urllib.error as e\ntry: u.urlopen('http://127.0.0.1:8001/mcp', timeout=3)\nexcept e.HTTPError: pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Accepts requests and queues runs; executes nothing (RUN_ROLE=api). Applies migrations at start.
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      RUN_ROLE: api
+      DB_AUTO_MIGRATE: "true"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      research-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Executes runs: research, report, approved actions. Approved files land in ./workspace.
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *backend-env
+      RUN_ROLE: worker
+      DB_AUTO_MIGRATE: "false"  # the api migrates; avoid two processes racing on it
+    volumes:
+      - ./workspace:/data/workspace
+    depends_on:
+      api: {condition: service_healthy}
+    stop_grace_period: 30s
+
+  frontend:
+    build: ./frontend
+    image: research-agent-frontend:local
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
